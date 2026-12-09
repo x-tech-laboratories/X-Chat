@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="#2563eb" />
-  <path d="M22 22h20v4H22zm0 8h20v4H22zm0 8h14v4H22z" fill="#fff" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- A speech bubble cut out of the X-Tech hexagon, at the same margin as X-Tasks' tick; one path, so Android's vector icons can draw it too. -->
+  <title>X-Chat</title>
+  <path fill="#0088ff" fill-rule="evenodd" d="M16.5 5.153 1 32 16.5 58.848 47.5 58.848 63 32 47.5 5.153Z M22 19H42A4 4 0 0 1 46 23V37A4 4 0 0 1 42 41H30L22 47V41A4 4 0 0 1 18 37V23A4 4 0 0 1 22 19Z"/>
 </svg>
