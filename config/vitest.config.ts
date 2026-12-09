@@ -10,10 +10,10 @@ export default mergeConfig(
       coverage: {
         thresholds: {
           autoUpdate: (new_threshold) => Math.floor(new_threshold),
-          lines: 86,
-          statements: 82,
-          functions: 72,
-          branches: 87,
+          lines: 94,
+          statements: 90,
+          functions: 89,
+          branches: 88,
         },
       },
     },

@@ -4,6 +4,6 @@ import "./app.css";
 import { render_app } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import { app } from "../app.ts";
-import { pages } from "./pages.tsx";
+import { pages, use_chrome } from "./pages.tsx";
 
-void render_app({ app, pages });
+void render_app({ app, pages, use_chrome });

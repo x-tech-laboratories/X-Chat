@@ -1,0 +1,64 @@
+// The calls on the daemon's Matrix account: signing in, how the connection stands, and the chat tree it builds.
+
+// ── Imports ──────────────────────────────────────────────────────────────────
+
+import type { ApiSpec } from "@x-tech-laboratories/x-app/api_spec";
+
+import type { ChatNode, LayoutOverrides } from "../tree/build.ts";
+
+// ── Shapes ───────────────────────────────────────────────────────────────────
+
+export interface MatrixStatus {
+  state: "signed_out" | "connecting" | "syncing" | "failed";
+  homeserver: string | null;
+  user_id: string | null;
+  error: string | null;
+}
+
+// The event every page hears when the tree changes, carrying the new tree.
+export const CHAT_TREE_EVENT = "chat_tree";
+export const MATRIX_STATUS_EVENT = "matrix_status";
+
+// ── Calls ────────────────────────────────────────────────────────────────────
+
+export interface MatrixMethods {
+  get_matrix_status(): Promise<MatrixStatus>;
+  sign_in_matrix(homeserver: string, user: string, password: string): Promise<MatrixStatus>;
+  sign_out_matrix(): Promise<void>;
+  list_chat_tree(): Promise<ChatNode[]>;
+  get_chat_layout(): Promise<LayoutOverrides>;
+  set_chat_layout(layout: LayoutOverrides): Promise<void>;
+}
+
+export const matrix_method_names = [
+  "get_matrix_status",
+  "sign_in_matrix",
+  "sign_out_matrix",
+  "list_chat_tree",
+  "get_chat_layout",
+  "set_chat_layout",
+] as const satisfies readonly (keyof MatrixMethods)[];
+
+const text = (description: string) => ({ type: "string", description });
+
+export const matrix_api: ApiSpec<MatrixMethods> = {
+  get_matrix_status: { description: "Whether the daemon is signed in to Matrix, as whom, on which homeserver, and whether it syncs.", params: [] },
+  sign_in_matrix: {
+    description: "Signs the daemon in to a Matrix homeserver with a password and starts syncing.",
+    params: [
+      { name: "homeserver", schema: text("The homeserver's address, such as https://matrix.example.org.") },
+      { name: "user", schema: text("The user, such as @me:example.org or just me.") },
+      { name: "password", schema: text("The account's password; only the session's token is kept.") },
+    ],
+  },
+  sign_out_matrix: { description: "Signs the daemon out of Matrix and forgets its session.", params: [], destructive: true },
+  list_chat_tree: {
+    description: "Every chat as a tree: platform, then server or space, then chat, with the user's own layout and unread counts.",
+    params: [],
+  },
+  get_chat_layout: { description: "The user's own layout: folders, moves, names and hidden rows, as kept in Matrix account data.", params: [] },
+  set_chat_layout: {
+    description: "Replaces the user's own layout, which every Matrix session of theirs then shares.",
+    params: [{ name: "layout", schema: { type: "object", description: "Folders, moves, names and hidden rows, as get_chat_layout gives them." } }],
+  },
+};
