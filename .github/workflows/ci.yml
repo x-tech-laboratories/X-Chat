@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-ci@main
+
+  # Builds the deployed package and the desktop app, so a dependency bump that breaks either fails here.
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-nix@main
+        with:
+          targets: ./nix#default ./nix#desktop
+
+  android:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-android@main
+        with:
+          release: push
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+  linux:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-linux@main
+
+  release:
+    needs: [android, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-release@main

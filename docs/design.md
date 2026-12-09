@@ -1,0 +1,37 @@
+# Design
+
+## What X-Chat is
+
+A Matrix client whose point is organisation. The mautrix bridges interconnect the platforms; X-Chat shows every room as
+one tree:
+
+1. **Platform**: Discord, WhatsApp, Telegram, Signal, Matrix, …
+2. **Server or space**: a Discord guild, a Matrix space; spaces nest inside spaces.
+3. **Chat or channel**, with its unread count. Discord categories may sit between 2 and 3.
+
+## Daemon
+
+The X-App daemon is the Matrix client. It runs matrix-js-sdk against the user's homeserver, keeps one sync loop, caches
+rooms and timelines in SQLite and sends changes to every UI as events. UIs never talk to the homeserver directly. The
+crypto store lives in the daemon (see decisions).
+
+Messages already sync through Matrix, so X-Chat's own sync only carries its local settings.
+
+## Building the tree
+
+Each room is placed by, in order:
+
+- **Platform** from the room's bridge info (`m.bridge`, or the older `uk.half-shot.bridge`) state event: `protocol.id`
+  names the platform, with its display name and avatar. A room with no bridge info is Matrix.
+- **Server** from the bridge info's `network` (such as a Discord guild), or else from its parent spaces
+  (`m.space.child` / `m.space.parent`). A bridge's own per-login space is skipped as a level, since the platform already
+  says it.
+- **Fallbacks**: a bridged room with no network goes under its platform's **Direct** (one other member) or **Groups**.
+- **Overrides** from account data (`com.x-tech.chat.layout`): renames, moves, folders, order, pins and hidden rooms,
+  applied last.
+
+The tree is pure code in `src/shared`, so it is tested without a homeserver, and is drawn with X-App's `Tree`.
+
+## Later
+
+Platform icons and the space-tree builder may suit other apps; if so they move to X-App.

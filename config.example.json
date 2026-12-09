@@ -1,0 +1,4 @@
+{
+  "database": "dev-data/server/chat.db",
+  "backups_folder": "dev-data/server/backups"
+}
