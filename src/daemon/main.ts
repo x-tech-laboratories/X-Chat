@@ -3,5 +3,6 @@
 import { run_daemon } from "@x-tech-laboratories/x-app/app/daemon";
 
 import { app } from "../app.ts";
+import { chat_services } from "../server/matrix.ts";
 
-await run_daemon(app);
+await run_daemon(app, process.env, { services: chat_services });

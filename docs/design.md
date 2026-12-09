@@ -32,6 +32,18 @@ Each room is placed by, in order:
 
 The tree is pure code in `src/shared`, so it is tested without a homeserver, and is drawn with X-App's `Tree`.
 
+## Pages and calls
+
+The daemon serves its Matrix calls as the `matrix` host table (`src/shared/matrix/api.ts`): status, sign in and out,
+the tree, and the layout. It emits `chat_tree` and `matrix_status` whenever either changes, so pages never poll. The
+Matrix session (token, device id) sits in a side database that is never backed up or synced.
+
+A phone is a portal onto a daemon, since Android cannot keep a Matrix client running.
+
 ## Later
+
+Pins are not built yet: a pinned room would need a second row for the same room, which the tree's unique ids rule
+out, so a folder stands in for them for now.
+
 
 Platform icons and the space-tree builder may suit other apps; if so they move to X-App.
