@@ -4,9 +4,9 @@
   display_name = "X-Chat";
   env_prefix = "X_CHAT";
   src = ../.;
-  description = "X-Chat: what it keeps, synced through your own server";
-  module_description = "a web app that its devices sync with";
-  desktop_comment = "X-Chat";
+  description = "X-Chat: a Matrix client that sorts chats by platform, server or space, and chat";
+  module_description = "a Matrix client served as a web app";
+  desktop_comment = "Chats from every bridged platform, sorted";
   port = 3925;
   database_file = "chat.db";
   sync_example = "https://chat.example.org/api/";
