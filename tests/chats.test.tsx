@@ -20,6 +20,8 @@ const table = {
   }),
   sign_out_matrix: vi.fn(async () => undefined),
   get_chat_layout: vi.fn(async () => ({})),
+  list_messages: vi.fn(async () => ({ messages: [], has_more: false })),
+  mark_read: vi.fn(async () => undefined),
   set_chat_layout: vi.fn(async () => undefined),
 };
 vi.mock("@x-tech-laboratories/x-app/app/web/page", () => ({

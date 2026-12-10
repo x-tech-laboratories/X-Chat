@@ -38,6 +38,10 @@ The daemon serves its Matrix calls as the `matrix` host table (`src/shared/matri
 the tree, and the layout. It emits `chat_tree` and `matrix_status` whenever either changes, so pages never poll. The
 Matrix session (token, device id) sits in a side database that is never backed up or synced.
 
+Pictures reach the page as data: URLs from `get_media_thumbnail`, which fetches the homeserver's scaled thumbnail with
+the session's token. Matrix media needs that token, and a call reaches the daemon over every transport (socket, https,
+the phone's portal) where a route of the app's own would not.
+
 A phone is a portal onto a daemon, since Android cannot keep a Matrix client running.
 
 ## Later

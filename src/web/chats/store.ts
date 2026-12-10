@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { host_table, page } from "@x-tech-laboratories/x-app/app/web/page";
 
 import { CHAT_TREE_EVENT, MATRIX_STATUS_EVENT, type MatrixMethods, type MatrixStatus } from "../../shared/matrix/api.ts";
+import { CHAT_MESSAGES_EVENT, type ChatMessagesNotice } from "../../shared/matrix/messages.ts";
 import type { ChatNode } from "../../shared/tree/build.ts";
 
 // ── Store ────────────────────────────────────────────────────────────────────
@@ -18,6 +19,7 @@ export interface ChatState {
 
 let state: ChatState = { status: null, tree: [] };
 const listeners = new Set<() => void>();
+const message_listeners = new Set<(notice: ChatMessagesNotice) => void>();
 let started = false;
 
 function set(next: Partial<ChatState>) {
@@ -41,6 +43,9 @@ function start() {
   started = true;
   page().on_event?.(MATRIX_STATUS_EVENT, (status) => set({ status: status as MatrixStatus }));
   page().on_event?.(CHAT_TREE_EVENT, (tree) => set({ tree: tree as ChatNode[] }));
+  page().on_event?.(CHAT_MESSAGES_EVENT, (notice) => {
+    for (const listener of message_listeners) listener(notice as ChatMessagesNotice);
+  });
   void refresh().catch(() => set({ status: { state: "failed", homeserver: null, user_id: null, error: "The daemon could not be reached." } }));
 }
 
@@ -53,4 +58,11 @@ export function use_chat_state(): ChatState {
     },
     () => state,
   );
+}
+
+// Hears each message as it arrives in any chat, until the returned function is called.
+export function on_messages(listener: (notice: ChatMessagesNotice) => void): () => void {
+  start();
+  message_listeners.add(listener);
+  return () => void message_listeners.delete(listener);
 }
