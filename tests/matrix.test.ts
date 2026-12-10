@@ -27,6 +27,8 @@ class FakeClient extends EventEmitter {
   receipts: unknown[] = [];
   scrolled = 0;
   getRoom = (id: string) => (this.rooms as { roomId: string }[]).find((room) => room.roomId === id) ?? null;
+  mxcUrlToHttp = (mxc: string) => (mxc === "mxc://x/none" ? null : `https://m.example.org/media/${mxc.slice(6)}`);
+  getAccessToken = () => "token";
   scrollback = async () => void (this.scrolled += 1);
   sendMessage = async (_room: string, content: unknown) => (this.sent.push(content), { event_id: "$sent" });
   sendReadReceipt = async (event: unknown) => void this.receipts.push(event);
@@ -80,6 +82,7 @@ describe("matrix_service", () => {
     expect((await matrix.methods.get_matrix_status()).state).toBe("signed_out");
     await expect(matrix.methods.set_chat_layout({})).rejects.toThrow();
     await expect(matrix.methods.mark_read("!a")).rejects.toThrow();
+    await expect(matrix.methods.get_media_thumbnail("mxc://x/y")).rejects.toThrow();
 
     const status = await matrix.methods.sign_in_matrix("matrix.example.org", " me ", "secret");
     expect(status).toMatchObject({ state: "connecting", user_id: "@me:example.org", homeserver: "https://matrix.example.org" });
@@ -103,6 +106,16 @@ describe("matrix_service", () => {
     await matrix.methods.send_message("!a", "plain");
     expect(client.sent.at(-1)).toEqual({ msgtype: "m.text", body: "plain" });
     await expect(matrix.methods.send_message("!a", "  ")).rejects.toThrow();
+    const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      String(url).endsWith("/bad") ? new Response("", { status: 404 }) : new Response(new Uint8Array([1, 2]), { headers: { "content-type": "image/png" } }),
+    );
+    expect(await matrix.methods.get_media_thumbnail("mxc://x/cat")).toBe("data:image/png;base64,AQI=");
+    await matrix.methods.get_media_thumbnail("mxc://x/cat");
+    expect(fetched).toHaveBeenCalledTimes(1);
+    await expect(matrix.methods.get_media_thumbnail("mxc://x/bad")).rejects.toThrow("404");
+    await expect(matrix.methods.get_media_thumbnail("https://x/y")).rejects.toThrow();
+    await expect(matrix.methods.get_media_thumbnail("mxc://x/none")).rejects.toThrow();
+    fetched.mockRestore();
     await matrix.methods.mark_read("!a");
     expect(client.receipts).toHaveLength(1);
     const live = room("!a");

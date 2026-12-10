@@ -111,6 +111,10 @@ export function matrix_service(context: HostContext) {
     return { messages, has_more: timeline.getPaginationToken(Direction.Backward) !== null };
   };
 
+  // Thumbnails already fetched, by address and size, so a chat scrolled back over does not fetch them again.
+  const thumbnails = new Map<string, string>();
+  const THUMBNAILS_KEPT = 200;
+
   const methods: MatrixMethods = {
     get_matrix_status: async () => status,
     sign_in_matrix: async (homeserver, user, password) => {
@@ -152,6 +156,22 @@ export function matrix_service(context: HostContext) {
       };
       const sent = await active.sendMessage(room_id, content as never);
       return sent.event_id;
+    },
+    get_media_thumbnail: async (mxc, width = 400, height = 400) => {
+      if (!client) throw new Error("Sign in to Matrix first.");
+      if (!mxc.startsWith("mxc://")) throw new Error("Not a Matrix media address.");
+      const key = `${mxc} ${width}x${height}`;
+      const kept = thumbnails.get(key);
+      if (kept) return kept;
+      const url = client.mxcUrlToHttp(mxc, width, height, "scale", false, true, true);
+      if (!url) throw new Error("Not a Matrix media address.");
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${client.getAccessToken() ?? ""}` } });
+      if (!response.ok) throw new Error(`The homeserver would not give the picture (${response.status}).`);
+      const type = response.headers.get("content-type") ?? "application/octet-stream";
+      const data = `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+      thumbnails.set(key, data);
+      if (thumbnails.size > THUMBNAILS_KEPT) thumbnails.delete(thumbnails.keys().next().value!);
+      return data;
     },
     mark_read: async (room_id) => {
       const { client: active, room } = room_of(room_id);
