@@ -6,6 +6,7 @@ import { useState } from "react";
 import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
 import { attempt } from "@x-tech-laboratories/x-app/web/react/toasts";
 
+import { ChatRoom } from "./ChatRoom.tsx";
 import { matrix, refresh, use_chat_state } from "./store.ts";
 
 // ── Sign in ──────────────────────────────────────────────────────────────────
@@ -72,7 +73,7 @@ export function ChatsView({ room_id }: { room_id: string | null }) {
       <PageHeading title={room?.name ?? "Chats"} />
       {status.state === "connecting" && <p>Connecting to {status.homeserver}…</p>}
       {status.state === "failed" && <p className="error">{status.error}</p>}
-      {room ? <p>Messages arrive in the next round.</p> : <p>Pick a chat in the sidebar.</p>}
+      {room ? <ChatRoom room_id={room.room_id!} /> : <p>Pick a chat in the sidebar.</p>}
       <button type="button" onClick={() => attempt(matrix().sign_out_matrix())}>
         Sign out of {status.user_id}
       </button>
