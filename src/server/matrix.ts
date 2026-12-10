@@ -5,9 +5,10 @@
 import type { DatabaseSync } from "node:sqlite";
 
 import type { HostContext, HostServices } from "@x-tech-laboratories/x-app/app/services";
-import { ClientEvent, createClient, type MatrixClient } from "matrix-js-sdk";
+import { ClientEvent, createClient, Direction, RoomEvent, type MatrixClient, type Room } from "matrix-js-sdk";
 
 import { CHAT_TREE_EVENT, MATRIX_STATUS_EVENT, matrix_method_names, type MatrixMethods, type MatrixStatus } from "../shared/matrix/api.ts";
+import { CHAT_MESSAGES_EVENT, message_of, type EventLike, type MessagePage } from "../shared/matrix/messages.ts";
 import { build_chat_tree, LAYOUT_EVENT, type ChatNode, type LayoutOverrides } from "../shared/tree/build.ts";
 import { room_records, type RoomLike } from "./matrix_rooms.ts";
 
@@ -79,6 +80,11 @@ export function matrix_service(context: HostContext) {
         rebuild();
       }
     });
+    started.on(RoomEvent.Timeline, (event, room, to_start, removed, data) => {
+      if (client !== started || !room || to_start || removed || !data.liveEvent) return;
+      const message = message_of(event as unknown as EventLike, (id) => room.findEventById(id) as unknown as EventLike | undefined);
+      if (message) context.emit(CHAT_MESSAGES_EVENT, { room_id: room.roomId, messages: [message] });
+    });
     await started.startClient({ initialSyncLimit: 1, lazyLoadMembers: true });
   };
 
@@ -88,6 +94,21 @@ export function matrix_service(context: HostContext) {
     client = null;
     tree = [];
     tree_text = "[]";
+  };
+
+  const room_of = (room_id: string): { client: MatrixClient; room: Room } => {
+    if (!client) throw new Error("Sign in to Matrix first.");
+    const room = client.getRoom(room_id);
+    if (!room) throw new Error("This account is not in that chat.");
+    return { client, room };
+  };
+
+  // The messages the live timeline holds, oldest first.
+  const page_of = (room: Room): MessagePage => {
+    const timeline = room.getLiveTimeline();
+    const find = (id: string) => room.findEventById(id) as unknown as EventLike | undefined;
+    const messages = timeline.getEvents().flatMap((event) => message_of(event as unknown as EventLike, find) ?? []);
+    return { messages, has_more: timeline.getPaginationToken(Direction.Backward) !== null };
   };
 
   const methods: MatrixMethods = {
@@ -115,6 +136,28 @@ export function matrix_service(context: HostContext) {
       await leaving?.logout(true).catch(() => undefined);
     },
     list_chat_tree: async () => tree,
+    list_messages: async (room_id, older = false) => {
+      const { client: active, room } = room_of(room_id);
+      if (older) await active.scrollback(room, 30);
+      return page_of(room);
+    },
+    send_message: async (room_id, text, reply_to = null) => {
+      const { client: active } = room_of(room_id);
+      const body = text.trim();
+      if (!body) throw new Error("Write a message first.");
+      const content = {
+        msgtype: "m.text",
+        body,
+        ...(reply_to ? { "m.relates_to": { "m.in_reply_to": { event_id: reply_to } } } : {}),
+      };
+      const sent = await active.sendMessage(room_id, content as never);
+      return sent.event_id;
+    },
+    mark_read: async (room_id) => {
+      const { client: active, room } = room_of(room_id);
+      const last = room.getLiveTimeline().getEvents().at(-1);
+      if (last) await active.sendReadReceipt(last);
+    },
     get_chat_layout: async () => layout(),
     set_chat_layout: async (next) => {
       if (!client) throw new Error("Sign in to Matrix first.");

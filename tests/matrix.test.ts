@@ -23,10 +23,19 @@ class FakeClient extends EventEmitter {
   getRooms = () => this.rooms;
   getAccountData = (type: string) => (this.account.has(type) ? { getContent: () => this.account.get(type) } : undefined);
   setAccountData = async (type: string, content: unknown) => void this.account.set(type, content);
+  sent: unknown[] = [];
+  receipts: unknown[] = [];
+  scrolled = 0;
+  getRoom = (id: string) => (this.rooms as { roomId: string }[]).find((room) => room.roomId === id) ?? null;
+  scrollback = async () => void (this.scrolled += 1);
+  sendMessage = async (_room: string, content: unknown) => (this.sent.push(content), { event_id: "$sent" });
+  sendReadReceipt = async (event: unknown) => void this.receipts.push(event);
 }
 
 vi.mock("matrix-js-sdk", () => ({
   ClientEvent: { Sync: "sync" },
+  Direction: { Backward: "b" },
+  RoomEvent: { Timeline: "Room.timeline" },
   createClient: (options: Record<string, unknown>) => new FakeClient(options),
 }));
 
@@ -42,8 +51,19 @@ function context(side = new DatabaseSync(":memory:")) {
   };
 }
 
-const room = (id: string) => ({
+const text_event = (id: string, body: string) => ({
+  getId: () => id,
+  getSender: () => "@a:x",
+  getTs: () => 1,
+  getType: () => "m.room.message",
+  getContent: () => ({ msgtype: "m.text", body }),
+  isRedacted: () => false,
+  sender: { name: "Ann" },
+});
+const room = (id: string, events = [text_event("$1", "hi"), { ...text_event("$2", ""), getType: () => "m.room.member" }]) => ({
   roomId: id,
+  findEventById: (event_id: string) => events.find((event) => event.getId() === event_id),
+  getLiveTimeline: () => ({ getEvents: () => events, getPaginationToken: () => (events.length > 1 ? "token" : null) }),
   name: id,
   getMyMembership: () => "join",
   isSpaceRoom: () => false,
@@ -59,6 +79,7 @@ describe("matrix_service", () => {
     const matrix = matrix_service(host);
     expect((await matrix.methods.get_matrix_status()).state).toBe("signed_out");
     await expect(matrix.methods.set_chat_layout({})).rejects.toThrow();
+    await expect(matrix.methods.mark_read("!a")).rejects.toThrow();
 
     const status = await matrix.methods.sign_in_matrix("matrix.example.org", " me ", "secret");
     expect(status).toMatchObject({ state: "connecting", user_id: "@me:example.org", homeserver: "https://matrix.example.org" });
@@ -72,6 +93,23 @@ describe("matrix_service", () => {
     const tree_events = emitted.filter(([name]) => name === CHAT_TREE_EVENT).length;
     client.emit("sync", "SYNCING", null, undefined);
     expect(emitted.filter(([name]) => name === CHAT_TREE_EVENT).length).toBe(tree_events);
+
+    expect(await matrix.methods.list_messages("!a")).toMatchObject({ has_more: true, messages: [{ id: "$1", body: "hi" }] });
+    await matrix.methods.list_messages("!a", true);
+    expect(client.scrolled).toBe(1);
+    await expect(matrix.methods.list_messages("!nope")).rejects.toThrow();
+    expect(await matrix.methods.send_message("!a", " yo ", "$1")).toBe("$sent");
+    expect(client.sent.at(-1)).toEqual({ msgtype: "m.text", body: "yo", "m.relates_to": { "m.in_reply_to": { event_id: "$1" } } });
+    await matrix.methods.send_message("!a", "plain");
+    expect(client.sent.at(-1)).toEqual({ msgtype: "m.text", body: "plain" });
+    await expect(matrix.methods.send_message("!a", "  ")).rejects.toThrow();
+    await matrix.methods.mark_read("!a");
+    expect(client.receipts).toHaveLength(1);
+    const live = room("!a");
+    client.emit("Room.timeline", text_event("$9", "new"), live, false, false, { liveEvent: true });
+    client.emit("Room.timeline", text_event("$8", "old"), live, true, false, { liveEvent: false });
+    client.emit("Room.timeline", { ...text_event("$7", ""), getType: () => "m.room.member" }, live, false, false, { liveEvent: true });
+    expect(emitted.filter(([name]) => name === "chat_messages")).toEqual([["chat_messages", { room_id: "!a", messages: [expect.objectContaining({ id: "$9", body: "new" })] }]]);
 
     await matrix.methods.set_chat_layout({ names: { "room:!a": "Renamed" } });
     expect(await matrix.methods.get_chat_layout()).toEqual({ names: { "room:!a": "Renamed" } });
