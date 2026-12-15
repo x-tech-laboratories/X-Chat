@@ -15,7 +15,16 @@ The X-App daemon is the Matrix client. It runs matrix-js-sdk against the user's 
 rooms and timelines in SQLite and sends changes to every UI as events. UIs never talk to the homeserver directly. The
 crypto store lives in the daemon (see decisions).
 
-Messages already sync through Matrix, so X-Chat's own sync only carries its local settings.
+Messages already sync through Matrix, so X-Chat's own sync only carries its local settings: it declares no tables of
+its own, and X-App's sync engine keeps the base settings table alike. Devices link with **Link a device**, comparing the
+same code on both, and the sealed sync calls travel over js-libp2p (X-App `peer_node` and `peer_wire`): daemons listen
+on TCP and WebRTC-Direct (UDP), both on the sync port **23926** (`ports.peer` in `src/app.ts`), and find each other by
+mDNS. `X_CHAT_PEER_PORT`, `sync_port` in the server's config, the NixOS module's `syncPort` or Settings move it.
+`POST /api/device/get_sync_status` on the daemon's socket lists the node's addresses, each ending in `/p2p/` and its
+peer ID.
+
+An install has one owner, who signs in with a password alone; there are no other users or roles. Other people reach
+the owner through Matrix, never through X-Chat's own server.
 
 ## Building the tree
 
