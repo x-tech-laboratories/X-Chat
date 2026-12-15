@@ -19,7 +19,7 @@ export const app = define_app({
   data_name: "settings",
   database_file: "chat.db",
   backup_prefix: "chat",
-  ports: { server: 3925, peer: 3926 },
+  ports: { server: 3925, peer: 23926 },
   server_example: "https://chat.example.org",
   features: [],
   // The daemon is the Matrix client; a phone is a window onto one, since Android cannot keep it running.
