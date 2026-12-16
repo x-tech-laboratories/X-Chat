@@ -8,6 +8,8 @@
   module_description = "a Matrix client served as a web app";
   desktop_comment = "Chats from every bridged platform, sorted";
   port = 3925;
+  # The daemon's libp2p sync port, TCP and UDP, which the module's syncPort defaults to and openFirewall opens.
+  sync_port = 23926;
   database_file = "chat.db";
   sync_example = "https://chat.example.org/api/";
   desktop = true;
