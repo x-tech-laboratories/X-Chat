@@ -37,7 +37,7 @@
     "@peculiar/x509": "^3.1.0",
     "@sqlite.org/sqlite-wasm": "3.53.4-build2",
     "@x-tech-laboratories/halon": "^0.50.0",
-    "@x-tech-laboratories/x-app": "^0.194.0",
+    "@x-tech-laboratories/x-app": "^0.205.0",
     "fastify": "^5.12.7",
     "matrix-js-sdk": "45.2.0",
     "react": "^19.3.1",
