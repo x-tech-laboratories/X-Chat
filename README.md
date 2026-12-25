@@ -1,5 +1,7 @@
 # X-Chat
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x-tech-laboratories/X-Chat"><img alt="Get it on Obtainium" src="https://x-tech-laboratories.github.io/obtainium.png" height="48"></a>
+
 X-Chat is a Matrix client that sorts every chat by platform, then server or space, then channel, with the mautrix bridges joining Discord, WhatsApp, Telegram and the rest into one homeserver. It runs in a browser against its own server, as a desktop app, and on Android, on the
 [X-App](https://github.com/x-tech-laboratories/X-App) base app.
 
