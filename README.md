@@ -1,5 +1,11 @@
 # X-Chat
 
+[![Latest release](https://img.shields.io/github/v/release/x-tech-laboratories/X-Chat?style=for-the-badge&logo=github&label=Release)](https://github.com/x-tech-laboratories/X-Chat/releases/latest)
+[![Download AppImage](https://img.shields.io/badge/Linux-AppImage-blue?style=for-the-badge&logo=appimage&logoColor=white)](https://github.com/x-tech-laboratories/X-Chat/releases/latest/download/x-chat-x86_64.AppImage)
+[![Download Flatpak](https://img.shields.io/badge/Linux-Flatpak-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white)](https://github.com/x-tech-laboratories/X-Chat/releases/latest/download/x-chat-x86_64.flatpak)
+[![Download Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/x-tech-laboratories/X-Chat/releases/latest/download/x-chat.apk)
+[![Nix Flake](https://img.shields.io/badge/Nix-Flake-5277C3?style=for-the-badge&logo=nixos&logoColor=white)](nix/flake.nix)
+
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x-tech-laboratories/X-Chat"><img alt="Get it on Obtainium" src="https://x-tech-laboratories.github.io/obtainium.png" height="48"></a>
 
 X-Chat is a Matrix client that sorts every chat by platform, then server or space, then channel, with the mautrix bridges joining Discord, WhatsApp, Telegram and the rest into one homeserver. It runs in a browser against its own server, as a desktop app, and on Android, on the
